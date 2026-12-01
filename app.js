@@ -12,7 +12,7 @@ import moment from 'moment-timezone'
 import NodeCache from 'node-cache'
 import qrcode from 'qrcode-terminal'
 import { carregarEnv, env } from './bot/lib/env.js'
-import { obterVersaoWaWeb } from './bot/lib/baileysVersion.js'
+import { obterVersaoWaWeb, invalidarCacheVersaoWaWeb } from './bot/lib/baileysVersion.js'
 import {
     raizProjeto as raizAbs,
     caminhoSessao,
@@ -148,7 +148,7 @@ async function garantirDono() {
     return jid
 }
 
-async function connectToWhatsApp() {
+async function connectToWhatsApp({ forcarVersaoOnline = false } = {}) {
     encerrarSocketAtual()
 
     let inicializacaoCompleta = false
@@ -158,7 +158,7 @@ async function connectToWhatsApp() {
     const tAuth = Date.now()
     const [auth, versaoInfo] = await Promise.all([
         useMultiFileAuthState(sessaoDir),
-        obterVersaoWaWeb()
+        obterVersaoWaWeb({ forcarOnline: forcarVersaoOnline })
     ])
     bootMarcarFase('auth')
     bootMarcarFase('waVer')
@@ -292,6 +292,10 @@ async function connectToWhatsApp() {
                 reconectando = true
                 incrMetrica('reconnects')
                 const statusCode = new Boom(lastDisconnect?.error)?.output?.statusCode
+                const erro405 = statusCode == 405
+                if (erro405) {
+                    await invalidarCacheVersaoWaWeb()
+                }
                 const base =
                     statusCode == DisconnectReason.connectionReplaced || statusCode == 440
                         ? 12000
@@ -315,7 +319,7 @@ async function connectToWhatsApp() {
                 } catch { /* */ }
                 try {
                     await new Promise((res) => setTimeout(res, delay))
-                    await connectToWhatsApp()
+                    await connectToWhatsApp({ forcarVersaoOnline: erro405 })
                 } catch (err) {
                     console.error('[reconnect]', err?.message || err)
                 } finally {

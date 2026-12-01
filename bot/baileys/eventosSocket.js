@@ -11,6 +11,7 @@ import {BotControle} from '../controles/BotControle.js'
 import {GrupoControle} from '../controles/GrupoControle.js'
 import {MensagemControle} from '../controles/MensagemControle.js'
 import { carregarEnv } from '../lib/env.js'
+import { caminhoSessao } from '../lib/caminhos.js'
 
 /** Histórico append antigo (segundos). Comandos recentes no Linux chegam como append. */
 const MSG_MAX_IDADE_APPEND_S = Number(process.env.MSG_MAX_IDADE_APPEND_S || 300)
@@ -49,7 +50,7 @@ export const conexaoEncerrada = async(conexao, botInfo)=>{
         consoleErro(comandos_info.outros.desconectado.falha_grave, "DESCONECTADO")
     } else {
         if(erroCodigo == DisconnectReason?.loggedOut){
-            fs.rmSync("./sessao", {recursive: true, force: true})
+            fs.rmSync(caminhoSessao(), {recursive: true, force: true})
             consoleErro(comandos_info.outros.desconectado.deslogado, "DESCONECTADO")
         } else if(erroCodigo == DisconnectReason?.restartRequired){
             consoleErro(comandos_info.outros.desconectado.reiniciar, "DESCONECTADO")
